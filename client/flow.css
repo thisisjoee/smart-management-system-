@@ -1,0 +1,528 @@
+.assistantTeaser,
+.voiceHead {
+  color: white;
+  background:
+    radial-gradient(ellipse at right top, #167b80, transparent 75%),
+    linear-gradient(135deg, #102746, #103c54);
+  padding: 21px 23px;
+  border-radius: 17px;
+}
+.assistantTeaser {
+  display: grid;
+  justify-content: stretch;
+  gap: 14px;
+  text-align: left;
+}
+.assistantTeaser > span {
+  font-weight: 450;
+  color: #c7e9ec;
+}
+.assistantTeaser > div:first-child {
+  font-size: 16px;
+}
+.assistantTeaser svg {
+  color: #96f9e4;
+}
+.assistantTeaser i:not(.wave i) {
+  padding: 8px;
+  border-radius: 50%;
+  background: #7ef0e41f;
+}
+.wave {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.wave i {
+  display: block;
+  flex: 1;
+  border-radius: 18px;
+  background: #63e9d9;
+  opacity: 0.85;
+  min-width: 1px;
+}
+.moving i {
+  animation: sound 0.58s ease-in-out infinite alternate;
+}
+@keyframes sound {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1.2);
+  }
+}
+.fab,
+.round {
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, #11b6a2, #007771);
+  box-shadow:
+    0 8px 24px #063e4950,
+    0 0 0 5px #76ddcd30;
+  flex-shrink: 0;
+  padding: 0;
+}
+.fab {
+  position: fixed;
+  bottom: 25px;
+  right: 26px;
+  z-index: 4;
+}
+.fab:hover {
+  transform: translateY(-3px);
+}
+.assistant {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(460px, 100vw);
+  max-width: 100vw;
+  max-height: 100dvh;
+  height: 100dvh;
+  border-radius: 20px 0 0 20px;
+}
+.assistant[open] {
+  display: flex;
+  flex-direction: column;
+}
+.voiceHead {
+  border-radius: 0;
+  padding: 18px 22px 10px;
+}
+.voiceHead small {
+  color: #d4efee;
+  text-align: center;
+  font-size: 11px;
+}
+.voiceHead select {
+  border: 1px solid #74b0b6;
+  background: #11425b;
+  color: white;
+  font-size: 12px;
+  padding: 7px;
+}
+.stop {
+  background: #ffffff1a;
+  font-size: 12px;
+  padding: 5px 9px;
+  margin-bottom: 5px;
+}
+.transcript {
+  overflow: auto;
+  flex: 1;
+  background: #f6f9fc;
+  padding: 20px;
+}
+.transcript h3 {
+  margin: 12px 0 5px;
+}
+.transcript .config {
+  font-size: 12px;
+  line-height: 1.65;
+  margin-bottom: 16px;
+}
+.transcript .samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0;
+}
+.samples button {
+  background: white;
+  color: #00756e;
+  border: 1px solid #c7e4e1;
+  text-align: start;
+  padding: 9px 11px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.bubble {
+  background: white;
+  box-shadow: 0 2px 6px #0a22370b;
+  border-radius: 13px 13px 13px 2px;
+  padding: 12px 14px;
+  line-height: 1.6;
+  margin: 13px 0 9px;
+  max-width: 94%;
+  width: fit-content;
+  overflow-wrap: anywhere;
+}
+.mine .bubble {
+  background: #087e77;
+  color: white;
+  margin-left: auto;
+  border-radius: 13px 13px 2px 13px;
+}
+.bubble.error {
+  background: #ffefed;
+  color: #a2393d;
+}
+.result {
+  font-size: 13px;
+  padding: 9px;
+  border-bottom: 1px solid #dce7ed;
+  line-height: 1.65;
+  color: #2a425b;
+}
+.review {
+  padding: 16px;
+  border: 1px solid #84c9c2;
+  background: white;
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+}
+.review small {
+  display: flex;
+  color: #00766d;
+}
+.review dl {
+  margin: 13px 0;
+}
+.review dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  gap: 8px;
+  font-size: 13px;
+}
+.review dt {
+  color: #60728b;
+}
+.review dd {
+  text-align: right;
+  font-weight: 600;
+}
+.voiceFoot {
+  padding: 15px;
+  background: white;
+  border-top: 1px solid var(--line);
+}
+.voiceFoot form {
+  display: flex;
+  gap: 8px;
+}
+.voiceFoot input {
+  flex: 1;
+}
+.voiceFoot p {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+@media (min-width: 1500px) {
+  .layout {
+    --side: 250px;
+  }
+  .agenda {
+    max-height: 445px;
+  }
+}
+@media (max-width: 1279px) {
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .layout {
+    --side: 205px;
+  }
+  .stat {
+    padding: 15px;
+  }
+  .liveBars {
+    gap: 2px;
+  }
+  .liveBars i {
+    width: 3px;
+  }
+  .stat > div:first-child > i {
+    padding: 6px;
+  }
+  .panel:not(.stat) {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+}
+@media (max-width: 1090px) {
+  .dashGrid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(265px, 1fr);
+    gap: 14px;
+  }
+  .metrics {
+    gap: 10px;
+  }
+  .stat {
+    font-size: 12px;
+    padding: 12px;
+  }
+  .stat strong {
+    font-size: 24px;
+  }
+  .appointmentRow {
+    gap: 8px;
+  }
+  .appointmentRow time {
+    padding-right: 9px;
+  }
+  .queueRow {
+    gap: 9px;
+  }
+  .appointmentRow > svg {
+    display: none;
+  }
+  .assistantTeaser {
+    padding: 17px;
+  }
+  .wave {
+    gap: 2px;
+  }
+  .stat .spark {
+    width: 33%;
+  }
+  .liveBars {
+    gap: 1px;
+  }
+}
+@media (max-width: 980px) {
+  .layout {
+    --side: 0px;
+  }
+  .mobileOnly {
+    display: inline-flex;
+  }
+  .sidebar {
+    transform: translateX(-100%);
+    width: 240px;
+    visibility: hidden;
+  }
+  .sidebar.expanded {
+    transform: none;
+    visibility: visible;
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    border-radius: 0;
+    z-index: 7;
+    background: #0e1b3280;
+  }
+  .topbar {
+    gap: 11px;
+  }
+  .topbar .mobileOnly {
+    margin-left: -6px;
+  }
+  .stat > div {
+    gap: 6px;
+  }
+  .stat0 div > i {
+    padding: 5px;
+  }
+}
+@media (max-width: 755px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashGrid {
+    grid-template-columns: 1fr;
+  }
+  .stat {
+    padding: 14px;
+  }
+  .stat strong {
+    font-size: 23px;
+  }
+  .topbar {
+    min-height: 59px;
+  }
+  .crumb {
+    font-size: 12px;
+  }
+  .topbar .avatar {
+    display: none;
+  }
+  .topbar .live {
+    display: none;
+  }
+  .sectionTitle h3 {
+    font-size: 16px;
+  }
+  .appointmentRow .avatar {
+    display: none;
+  }
+  .week {
+    gap: 3px;
+    grid-template-columns: 17px repeat(7, minmax(0, 1fr)) 17px;
+  }
+  .week button {
+    font-size: 14px;
+  }
+  .week small {
+    font-size: 10px;
+  }
+  .panel:not(.stat) {
+    padding: 14px;
+  }
+  .queueRow {
+    gap: 12px;
+  }
+  .agenda {
+    max-height: 310px;
+  }
+  main {
+    padding-top: 20px;
+    gap: 17px;
+  }
+  main header {
+    flex-wrap: wrap;
+  }
+  main header p {
+    font-size: 12px;
+  }
+  button.primary {
+    padding: 10px 13px;
+  }
+  .visit .actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .actions button {
+    font-size: 12px;
+  }
+  .record > div:last-child {
+    width: 100%;
+  }
+  .tools input,
+  .tools select {
+    font-size: 13px;
+  }
+  .tools .search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  article time {
+    font-size: 15px;
+    min-width: 72px;
+  }
+  article time small {
+    font-size: 11px;
+  }
+  article .grow {
+    flex: 1 1 115px;
+  }
+  .visit {
+    gap: 9px;
+  }
+  .badge {
+    font-size: 10.5px;
+    padding: 5px 8px;
+  }
+  .fab {
+    right: 17px;
+    bottom: 17px;
+  }
+  .assistant {
+    border-radius: 0;
+  }
+  .fineprint {
+    padding: 0 45px;
+  }
+  .voiceHead {
+    padding: 12px 14px;
+  }
+  .transcript {
+    padding: 15px;
+  }
+  dialog:not(.assistant) form {
+    padding: 18px;
+  }
+}
+@media (max-width: 470px) {
+  :root {
+    --space: 14px;
+  }
+  .stat {
+    padding: 12px;
+  }
+  .stat > div:first-child > i {
+    padding: 5px;
+  }
+  .stat > div:first-child > i svg {
+    width: 16px;
+    height: 16px;
+  }
+  .stat small {
+    font-size: 11px;
+  }
+  .stat .spark {
+    width: 35%;
+  }
+  .topbar {
+    gap: 7px;
+  }
+  .time {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .crumb {
+    gap: 4px;
+  }
+  .crumb > svg:first-child {
+    display: none;
+  }
+  .voiceHead .round {
+    height: 44px;
+    width: 44px;
+  }
+  .liveBars i {
+    width: 2px;
+  }
+  .columns > div {
+    font-size: 10px;
+  }
+}
+@media (max-width: 355px) {
+  .time {
+    display: none;
+  }
+  .stat > div:first-child > i {
+    display: none;
+  }
+  .spark,
+  .liveBars {
+    display: none;
+  }
+  .appointmentRow time {
+    font-size: 11px;
+    padding-right: 3px;
+  }
+  .appointmentRow small {
+    font-size: 11px;
+  }
+  .voiceHead h3 {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moving i {
+    animation: none;
+  }
+  button {
+    transition: none;
+  }
+}
+/* Give controls space to clear the floating microphone when scrolled into view. */
+.layout button,
+.layout input,
+.layout select {
+  scroll-margin-bottom: 85px;
+}
+@media (max-width: 470px) {
+  .fab {
+    width: 49px;
+    height: 49px;
+    right: 12px;
+    bottom: 12px;
+  }
+}
