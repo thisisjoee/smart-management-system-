@@ -14,7 +14,7 @@ import {
   Sparkles,
   Activity,
 } from "lucide-react";
-import { Avatar, Wave, plus, pretty, byId, money, local } from "./common";
+import { Wave, plus, pretty, byId, money, local } from "./common";
 
 export function Calendar({ day, select, visits, today }) {
   const start = plus(day, -new Date(day).getUTCDay());
@@ -99,7 +99,7 @@ function Sparkline({ values }) {
     </svg>
   );
 }
-export function Metrics({ d, nav }) {
+function Metrics({ d, nav }) {
   const list = series(d),
     today = list.at(-1);
   const staff = ["admin", "receptionist"].includes(d.user.role);

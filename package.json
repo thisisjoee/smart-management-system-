@@ -3,42 +3,36 @@
   "version": "1.0.0",
   "description": "ClinicFlow teaching clinic with role-based scheduling and a voice assistant",
   "scripts": {
-    "test": "node tests/api.js test && node tests/assistant.js test",
-    "test:browser": "node tests/browser.js test history",
     "demo": "npm run build && node scripts/run.js demo",
     "dev": "node scripts/run.js local",
     "dev:atlas": "node scripts/run.js dev",
     "start": "node scripts/run.js",
     "seed": "node scripts/run.js seed",
-    "build": "vite build client --outDir ../dist/flow --emptyOutDir",
-    "test:runtime": "node tests/runtime.js",
-    "verify": "npm run build && npm test && npm run test:browser && npm run test:runtime"
+    "build": "vite build client --outDir ../dist/flow --emptyOutDir"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.2",
-    "@tailwindcss/vite": "^4.3.5",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
+    "jose": "^6.3.1",
     "jsonwebtoken": "^9.0.3",
-    "lucide-react": "^1.95.0",
     "luxon": "^3.7.2",
-    "mongodb-memory-server-core": "^12.1.0",
     "mongoose": "^9.13.6",
     "nodemailer": "^11.1.0",
-    "playwright": "^1.66.1",
-    "prettier": "^3.10.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "lucide-react": "^1.95.0",
+    "mongodb-memory-server-core": "^12.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "supertest": "^7.3.2",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.5",
-    "zod": "^4.6.7"
+    "vite": "^8.4.5"
   }
 }

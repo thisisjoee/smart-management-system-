@@ -4,7 +4,7 @@ import { zone, isDay } from "./rules.js";
 
 export const configured = () =>
   Boolean(process.env.LLM_API_KEY && process.env.LLM_MODEL);
-export const tools = [
+const tools = [
   "book",
   "move",
   "cancel",
@@ -36,7 +36,7 @@ const format = {
   },
   required: ["action", "day", "time", "period", "month"],
 };
-export function normalize(value) {
+function normalize(value) {
   return value
     .toLowerCase()
     .normalize("NFKC")
@@ -73,7 +73,7 @@ const aliases = {
   جمال: "gamal",
   خالد: "khaled",
 };
-export function identify(text, records, kind) {
+function identify(text, records, kind) {
   let longest = 0,
     matches = [],
     phrase = "";
@@ -119,7 +119,7 @@ const arabic = [
   "السبت",
   "الاحد",
 ];
-export function parse(text, now) {
+function parse(text, now) {
   const base = DateTime.fromISO(now, { zone });
   let day = text.match(/\b\d{4}-\d\d-\d\d\b/)?.[0] || "";
   if (/day after tomorrow|بعد بكر/.test(text))

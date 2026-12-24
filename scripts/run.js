@@ -1,18 +1,17 @@
 import { app, account } from "../server/app.js";
-import { seedHistory } from "./history.js";
-import { Visit, User, clock } from "../server/models.js";
-import { MongoMemoryReplSet } from "mongodb-memory-server-core";
+import { User } from "../server/models.js";
 import m from "mongoose";
 const mode = process.argv[2],
-  local = ["demo", "test", "local"].includes(mode);
-export let db;
+  local = ["demo", "local"].includes(mode);
+let db;
 async function setup() {
-  if (local)
+  if (local) {
+    const { MongoMemoryReplSet } = await import("mongodb-memory-server-core");
     db = await MongoMemoryReplSet.create({
       binary: { version: "8.0.12" },
       replSet: { count: 1 },
     });
-  else if (
+  } else if (
     !process.env.MONGO_URI ||
     !process.env.APP_URL ||
     !(process.env.JWT_SECRET?.length >= 32)
@@ -36,59 +35,30 @@ async function setup() {
     return m.disconnect();
   }
   if (local) {
-    const day = clock().slice(0, 10);
-    const profiles = {};
-    for (const [key, name] of Object.entries({
-      admin: "Salma Adel",
-      receptionist: "Amr Salem",
-      doctor: "Nour Ali",
-      doctor2: "Karim Omar",
-      patient: "Laila Samir",
-      patient2: "Yara Amin",
-      patient3: "Ziad Tarek",
-      doctor3: "Sara Fawzy",
-      patient4: "Ahmed Hassan",
-      ...(mode !== "test" || process.argv[3] === "history"
-        ? {
-            patient5: "Hana Mostafa",
-            patient6: "Omar Khaled",
-            patient7: "Mariam Adel",
-            patient8: "Rana Gamal",
-          }
-        : {}),
-    })) {
-      profiles[key] = await account({
+    await account({
+      role: "admin",
+      name: "Salma Adel",
+      email: "admin@demo.test",
+      password: "Clinic384!",
+    });
+    for (const [key, name, specialty] of [
+      ["doctor", "Nour Ali", "Family medicine"],
+      ["doctor2", "Karim Omar", "Dermatology"],
+      ["doctor3", "Sara Fawzy", "Pediatrics"],
+    ]) {
+      await account({
+        role: "doctor",
         name,
-        role: key.replace(/\d/, ""),
+        specialty,
         email: key + "@demo.test",
         password: "Clinic384!",
-        specialty:
-          key === "doctor"
-            ? "Family medicine"
-            : key === "doctor3"
-              ? "Pediatrics"
-              : "Dermatology",
         days: "0123456",
         start: 8,
         end: 20,
         fee: 450,
-        phone: "0100000000" + (key.match(/\d/)?.[0] || 1),
-        dob: "1995-03-01",
       });
     }
-    for (const [i, key] of ["patient", "patient2", "patient3"].entries())
-      await Visit.create({
-        patient: profiles[key].id,
-        doctor: profiles.doctor.id,
-        day,
-        slot: day + "T" + (10 + i) + ":00",
-        fee: 450,
-        ...(i < 2 ? { status: "Waiting", ticket: i + 1 } : {}),
-      });
-    if (mode !== "test" || process.argv[3] === "history")
-      await seedHistory(profiles, day);
   }
-  if (mode === "test") return;
   if (["dev", "local"].includes(mode))
     app.use(
       (

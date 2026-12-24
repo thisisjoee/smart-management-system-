@@ -20,12 +20,21 @@ export const User = model("users", {
     match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   },
   role: { ...str, enum: ["admin", "receptionist", "doctor", "patient"] },
-  hash: { ...str, select: false },
+  googleSub: { type: String, unique: true, sparse: true, select: false },
+  hash: {
+    ...str,
+    select: false,
+    required() {
+      return !this.googleSub;
+    },
+  },
   version: { type: Number, default: 0 },
   reset: { type: String, select: false },
   expires: { type: Date, select: false },
 });
 const profile = { user: { ...ref("users"), unique: true }, name: str };
+export const Admin = model("admins", { ...profile });
+export const Receptionist = model("receptionists", { ...profile });
 export const Doctor = model("doctors", {
   ...profile,
   specialty: str,
@@ -101,4 +110,9 @@ export function clock(date = new Date()) {
     .replace(" ", "T");
 }
 export const profileFor = (role) =>
-  ({ doctor: Doctor, patient: Patient })[role];
+  ({
+    admin: Admin,
+    receptionist: Receptionist,
+    doctor: Doctor,
+    patient: Patient,
+  })[role];

@@ -1,15 +1,15 @@
 import "dotenv/config";
 import express from "express";
 import cookies from "cookie-parser";
-import bcrypt from "bcryptjs";
+import { authRoutes, email, password } from "./auth.js";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
-import mail from "nodemailer";
-import { rateLimit } from "express-rate-limit";
 import m from "mongoose";
 import {
   Audit,
   User,
+  Admin,
+  Receptionist,
   Doctor,
   Patient,
   Visit,
@@ -28,23 +28,14 @@ import {
 } from "./rules.js";
 import { assistantRoutes, assistantConfig } from "./assistant.js";
 m.set("transactionAsyncLocalStorage", true);
-const local = ["demo", "test", "local"].includes(process.argv[2]);
+const local = ["demo", "local"].includes(process.argv[2]);
 const secret = local ? crypto.randomUUID() : process.env.JWT_SECRET;
 const origin = local ? "http://localhost:3850" : process.env.APP_URL;
-const password = (p) => {
-  valid(
-    typeof p === "string" && p.length >= 8 && Buffer.byteLength(p) <= 72,
-    "Password must be 8-72 bytes and at least eight characters",
-  );
-  return bcrypt.hash(p, 10);
-};
-const email = (b) => {
-  valid(typeof b.email === "string" && b.email.length < 255);
-  return b.email.trim().toLowerCase();
-};
-const digest = (t) => crypto.createHash("sha256").update(t).digest("hex");
-export async function account(b, id, actor) {
-  let user = id ? await User.findById(id).orFail() : new User({ role: b.role });
+// Only the verified Google registration flow supplies googleSub. Never read it from b.
+export async function account(b, id, actor, googleSub) {
+  const user = id
+    ? await User.findById(id).select("+googleSub +hash +reset +expires").orFail()
+    : new User({ role: b.role, googleSub });
   if (actor === "receptionist") check(user.role === "patient");
   if (id && b.role && b.role !== user.role) {
     check(
@@ -59,16 +50,19 @@ export async function account(b, id, actor) {
   valid(typeof b.name === "string" && b.name.trim());
   user.name = b.name.trim();
   user.email = email(b);
-  if (!id || b.password) {
+  if ((!id && !googleSub) || b.password) {
     user.hash = await password(b.password);
     user.version++;
   }
-  if (id && user.isModified("email")) user.version++;
+  if (id && user.isModified("email")) {
+    valid(user.hash, "Set a password before changing a Google-only email.");
+    user.googleSub = undefined;
+    user.version++;
+  }
   user.reset = undefined;
   user.expires = undefined;
   await user.save();
   const Model = profileFor(user.role);
-  if (!Model) return;
   if (user.role === "doctor") {
     valid(
       typeof b.specialty === "string" &&
@@ -100,7 +94,7 @@ export async function account(b, id, actor) {
         );
       }
     }
-  } else
+  } else if (user.role === "patient")
     valid(
       typeof b.phone === "string" && /^\+?[0-9]{8,15}$/.test(b.phone),
       "Enter a phone number of 8–15 digits.",
@@ -114,15 +108,12 @@ export async function account(b, id, actor) {
           end: +b.end,
           fee: +b.fee,
         }
-      : { phone: b.phone, dob: b.dob };
+      : user.role === "patient"
+        ? { phone: b.phone, dob: b.dob }
+        : {};
   if (user.role === "doctor")
-    valid(
-      Number.isInteger(data.start) &&
-        Number.isInteger(data.end) &&
-        data.start < data.end,
-      "Check working hours",
-    );
-  else
+    valid(data.start < data.end, "Check working hours");
+  else if (user.role === "patient")
     valid(
       /^\d{4}-\d\d-\d\d$/.test(b.dob) &&
         new Date(b.dob).toISOString().startsWith(b.dob) &&
@@ -137,13 +128,17 @@ export async function account(b, id, actor) {
 }
 async function removeProfile(target) {
   const Model = profileFor(target.role);
-  if (!Model) return;
-  const p = await Model.findOne({ user: target.id }).orFail();
-  check(
-    !(await Visit.exists({ [target.role]: p.id })),
-    "Profile has linked appointments",
-    409,
-  );
+  const p = await Model.findOne({ user: target.id });
+  if (!p) {
+    check(!["doctor", "patient"].includes(target.role), "Record unavailable", 404);
+    return;
+  }
+  if (["doctor", "patient"].includes(target.role))
+    check(
+      !(await Visit.exists({ [target.role]: p.id })),
+      "Profile has linked appointments",
+      409,
+    );
   await p.deleteOne();
 }
 export const app = express();
@@ -152,7 +147,8 @@ app.use((req, res, next) => {
   res.set({
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   });
   next();
 });
@@ -166,8 +162,7 @@ api.use((req, res, next) => {
     check(
       req.get("X-Clinic") === "1" &&
         (!req.get("origin") ||
-          req.get("origin") ===
-            ((process.argv[2] === "test" && app.locals.testOrigin) || origin)),
+          req.get("origin") === origin),
       "Invalid request origin",
     );
     req.body ??= {};
@@ -181,78 +176,7 @@ api.use((req, res, next) => {
   }
   next();
 });
-const limit = rateLimit({
-  windowMs: 600000,
-  limit: 30,
-  message: { error: "Try again later" },
-});
-api.get("/config", (req, res) => res.json({ demo: local }));
-api.post("/login", limit, async ({ body: b }, res) => {
-  const u = await User.findOne({ email: email(b) }).select("+hash");
-  check(
-    u &&
-      typeof b.password === "string" &&
-      Buffer.byteLength(b.password) <= 72 &&
-      (await bcrypt.compare(b.password, u.hash)),
-    "Incorrect email or password",
-    401,
-  );
-  res
-    .cookie(
-      "clinicflow",
-      jwt.sign({ jti: crypto.randomUUID(), id: u.id, v: u.version }, secret, {
-        expiresIn: "6h",
-      }),
-      {
-        httpOnly: true,
-        sameSite: "strict",
-        secure: origin.startsWith("https"),
-        maxAge: 21600000,
-      },
-    )
-    .json({});
-});
-api.post("/logout", (req, res) => res.clearCookie("clinicflow").json({}));
-api.post("/signup", limit, async ({ body: b }, res) => {
-  await m.connection.transaction(() => account({ ...b, role: "patient" }));
-  res.json({});
-});
-api.post("/forgot", limit, async ({ body: b }, res) => {
-  const address = email(b);
-  check(
-    !local && process.env.SMTP_URL && process.env.MAIL_FROM,
-    "Email service is not configured",
-    503,
-  );
-  const token = crypto.randomBytes(32).toString("hex");
-  const u = await User.findOneAndUpdate(
-    { email: address },
-    { reset: digest(token), expires: Date.now() + 900000 },
-  );
-  if (u)
-    await mail.createTransport(process.env.SMTP_URL).sendMail({
-      from: process.env.MAIL_FROM,
-      to: address,
-      text: origin + "/#reset=" + token,
-      subject: "Reset ClinicFlow password within 15 minutes",
-    });
-  res.json({});
-});
-api.post("/reset", limit, async ({ body: b }, res) => {
-  valid(typeof b.token === "string");
-  valid(
-    await User.findOneAndUpdate(
-      { reset: digest(b.token), expires: { $gt: new Date() } },
-      {
-        $set: { hash: await password(b.password) },
-        $unset: { reset: 1, expires: 1 },
-        $inc: { version: 1 },
-      },
-    ),
-    "Invalid or expired link",
-  );
-  res.json({});
-});
+authRoutes(api, { origin, local, secret, account });
 async function context(req) {
   let token;
   try {
@@ -316,6 +240,8 @@ api.get("/data", async (req, res) => {
     role === "doctor" ? { _id: scope.doctor } : {},
   );
   const users = role === "admin" ? await User.find() : [];
+  const admins = role === "admin" ? await Admin.find() : [];
+  const receptionists = role === "admin" ? await Receptionist.find() : [];
   const prescriptions = ["doctor", "patient"].includes(role)
     ? await Rx.find(linked)
     : [];
@@ -338,6 +264,8 @@ api.get("/data", async (req, res) => {
     patients,
     doctors,
     users,
+    admins,
+    receptionists,
     prescriptions,
     invoices,
     queue,

@@ -16,14 +16,14 @@ import { useVoice } from "./voice";
 const suggestions = [
   "Show today’s appointments",
   "How many patients are waiting?",
-  "Book Ahmed Hassan with Dr. Sara tomorrow at 4",
+  "Which doctors are available tomorrow afternoon?",
   "Show unpaid invoices",
   "Revenue this month",
 ];
 const arabic = [
   "مواعيد النهارده",
   "كام واحد في الانتظار؟",
-  "احجز احمد حسن مع دكتورة سارة بكرة الساعة ٤",
+  "مين متاح بكرة بعد الظهر؟",
   "الفواتير غير المدفوعة",
   "إيرادات الشهر",
 ];

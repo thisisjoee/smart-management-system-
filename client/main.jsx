@@ -28,8 +28,6 @@ import { Records } from "./Records";
 import { Analytics, AuditLog } from "./Dashboard";
 import Assistant from "./Assistant";
 import "./style.css";
-import "./access.css";
-import "./flow.css";
 const icons = {
   Overview: LayoutDashboard,
   Appointments: CalendarDays,
@@ -41,15 +39,17 @@ const icons = {
   Analytics: ChartColumn,
   Accounts: ShieldCheck,
 };
-const token = location.hash.split("#reset=")[1];
 function App() {
+  const [resetToken, setResetToken] = useState(() =>
+    new URLSearchParams(location.hash.slice(1)).get("reset"),
+  );
   const [billing, setBilling] = useState(""),
     [menu, setMenu] = useState(false),
     [ai, openAI] = useState("");
   const generation = useRef(0);
 
-  const [d, set] = useState(),
-    [page, go] = useState(token ? "Reset" : "Sign in"),
+  const [d, set] = useState(resetToken === null ? undefined : null),
+    [page, go] = useState("Overview"),
     [msg, say] = useState(""),
     [modal, open] = useState(null),
     [query, search] = useState(""),
@@ -71,7 +71,13 @@ function App() {
     }
   }
   useEffect(() => {
-    load();
+    if (resetToken === null) load();
+    else history.replaceState(null, "", "/");
+    const followResetLink = () => {
+      if (location.hash.startsWith("#reset=")) location.reload();
+    };
+    window.addEventListener("hashchange", followResetLink);
+    return () => window.removeEventListener("hashchange", followResetLink);
   }, []);
   useEffect(() => {
     if (d) {
@@ -100,19 +106,19 @@ function App() {
     try {
       await api(path, body, method);
       open(null);
-      if (["logout", "signup", "reset"].includes(path)) {
-        history.replaceState(null, "", "/");
-        nav("Sign in");
+      if (path === "logout") {
+        nav("Overview");
+        openAI("");
         ++generation.current;
         set(null);
+        return;
       }
-      if (path === "login") nav("Overview");
       if (body.action === "call") nav("Queue");
       if (body.slot && (path === "visits" || body.action === "move")) {
         nav("Appointments");
         date(body.slot.slice(0, 10));
       }
-      if (!["forgot", "signup", "reset", "logout"].includes(path)) await load();
+      await load();
       say(message);
     } catch (e) {
       say(e.message);
@@ -127,7 +133,7 @@ function App() {
   );
   if (d === undefined) return <main>{msg || "Loading clinic…"}</main>;
 
-  if (!d) return <Auth {...{ page, nav, run, busy, notice, token }} />;
+  if (!d) return <Auth resetToken={resetToken} clearToken={() => setResetToken(null)} />;
   const { user, visits, now } = d;
   const admin = user.role === "admin",
     doc = user.role === "doctor",

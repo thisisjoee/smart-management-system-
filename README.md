@@ -2,29 +2,39 @@
 
 A teaching clinic for CS384, Fall 2026. React, Vite and Tailwind CSS share one origin with Express and Mongoose. The assistant handles administrative work. Clinical notes and prescriptions are written by doctors. Use **fictional information only**. Payment tracking records a status and time, with no card handling.
 
-[Project report and grading walkthrough](docs/report.md) · [Dashboard](docs/overview.png) · [Assistant](docs/assistant.png) · [Analytics](docs/analytics.png)
-
 ## Run on Windows
 
-Use Node.js 24 and PowerShell in the project folder. This workspace already has dependencies installed. On a clean checkout run `npm.cmd ci` first.
+Use Node.js 24 and PowerShell in the project folder. On a clean checkout run `npm.cmd ci` first. For the Atlas-backed app, configure `.env` as described below and run:
+
+```powershell
+Set-Location D:\advanced_web\project
+npm.cmd run build
+npm.cmd start
+```
+
+Open the exact address from `APP_URL`. This workspace uses **http://localhost:3851** with `PORT=3851`. Google sign-in and email recovery are available in this mode and in `npm.cmd run dev:atlas`.
+
+### Optional disposable demo
 
 ```powershell
 Set-Location D:\advanced_web\project
 npm.cmd run demo
 ```
 
-Open **http://localhost:3850** using that exact origin. The demo builds the client and starts Express on loopback with an isolated MongoDB 8.0.12 replica set. A cached binary is reused if available. First use can download mongod. The database and local session key are disposable. Ctrl+C and rerun to reset fictional data. Demo never connects to Atlas. The earlier ClinicDesk demo used port 3840. ClinicFlow has a separate build directory and session cookie.
+Open **http://localhost:3850** using that exact origin. The demo builds the client and starts Express on loopback with an isolated MongoDB 8.0.12 replica set. A cached binary is reused if available. First use can download mongod. The database and local session key are disposable. Ctrl+C and rerun to reset fictional data. Demo never connects to Atlas.
 
 Use the quick sign-in buttons or the following accounts. All demo passwords are `Clinic384!`.
 
-| Role         | Email                  | Try                                                             |
-| ------------ | ---------------------- | --------------------------------------------------------------- |
-| Admin        | admin@demo.test        | Flow Assistant, Accounts, Analytics                             |
-| Doctor       | doctor@demo.test       | Call ticket 1, open Queue, enter notes and prescribe            |
-| Receptionist | receptionist@demo.test | Check in Ziad, record a payment in Billing                      |
-| Patient      | patient@demo.test      | Book, reschedule or cancel, read own prescriptions and invoices |
+| Account | Email |
+| --- | --- |
+| Admin | admin@demo.test |
+| Dr. Nour Ali | doctor@demo.test |
+| Dr. Karim Omar | doctor2@demo.test |
+| Dr. Sara Fawzy | doctor3@demo.test |
 
-Sara Fawzy signs in as doctor3@demo.test and Ahmed Hassan as patient4@demo.test. Sign out to change roles, or use separate browser profiles. Appointments are 30 minutes long and use Africa/Cairo. The queue refreshes every five seconds.
+Local demo and development start with only the admin and three doctors. The queue, patients, appointments and billing start empty. Add patients and receptionists in Accounts or use patient signup. Create a fictional patient named Ahmed Hassan before trying the booking examples.
+
+Sign out to change roles, or use separate browser profiles. Appointments are 30 minutes long and use Africa/Cairo. The queue refreshes every five seconds.
 
 ### Commands
 
@@ -36,12 +46,8 @@ Sara Fawzy signs in as doctor3@demo.test and Ahmed Hassan as patient4@demo.test.
 | `npm.cmd run build`        | Produce the React client in dist/flow                                                         |
 | `npm.cmd run seed`         | Add the first admin only when no admin exists in the configured database                      |
 | `npm.cmd start`            | Serve dist/flow and the API with the configured database                                      |
-| `npm.cmd test`             | Isolated API and assistant integration tests                                                  |
-| `npm.cmd run test:browser` | Edge walkthrough against a separate test server, updates docs screenshots. Build first        |
-| `npm.cmd run test:runtime` | Seed twice and exercise production and development startup with a disposable URI. Build first |
-| `npm.cmd run verify`       | Build and run every suite. Requires desktop Microsoft Edge for headless Playwright            |
 
-Run one demo or development process at a time on port 3850. Verification uses separate ports. No tests require provider keys.
+Run one demo or development process at a time on port 3850.
 
 ## Try the assistant
 
@@ -58,26 +64,48 @@ The waveform indicates activity, not measured audio levels. The microphone can i
 Only create the local environment file if needed. Restart after changes. Never commit keys, Atlas URIs or the environment file.
 
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path .env)) { New-Item -ItemType File .env }
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-Use the generated value for JWT_SECRET in persistent mode. The example contains no credentials.
+Use the generated value for JWT_SECRET in persistent mode.
 
 | Variable                             | Meaning                                                                                                                     |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | MONGO_URI                            | Dedicated transaction-capable MongoDB connection, including database name                                                   |
 | JWT_SECRET                           | At least 32 characters. Use a random generated secret                                                                       |
-| APP_URL                              | Exact public origin with scheme, no trailing slash. Use http://localhost:3850 locally                                       |
+| APP_URL                              | Exact public origin with scheme, no trailing slash. This workspace uses http://localhost:3851                              |
 | PORT                                 | HTTP listening port, default 3850. Local demo and development use fixed port 3850                                           |
 | ADMIN_EMAIL, ADMIN_PASSWORD          | Persistent bootstrap admin, at least 8 characters and at most 72 UTF-8 bytes for password                                   |
-| SMTP_URL, MAIL_FROM                  | Optional authenticated mail transport URL and verified sender address. Local disposable mail is disabled                    |
+| GOOGLE_CLIENT_ID                     | Web client ID for Google Identity Services. The server uses it as the required token audience                                 |
+| SMTP_URL, MAIL_FROM                  | SMTP connection URL and authorized sender address for reset email                                                            |
 | LLM_BASE_URL                         | Trusted OpenAI-compatible base ending in /v1. Default https://api.openai.com/v1                                             |
 | LLM_MODEL, LLM_API_KEY               | Chat Completions model supporting strict function tools and a server-side key. Both required to enable model interpretation |
 | STT_PROVIDER                         | browser by default, remote for WebM transcription or off for text input                                                     |
-| STT_BASE_URL, STT_API_KEY, STT_MODEL | Trusted transcription API base ending in /v1, separate key and model for remote speech. See .env.example                    |
+| STT_BASE_URL, STT_API_KEY, STT_MODEL | Trusted transcription API base ending in /v1, separate key and model for remote speech.                    |
 | TTS_PROVIDER                         | browser for browser speech synthesis or off to mute                                                                         |
 | VOICE_LANGUAGE                       | en-US or ar-EG                                                                                                              |
+
+### Google sign-in
+
+1. Create or select a Google Cloud project and configure its [branding and audience](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). If access is restricted, include the accounts that should be able to sign in.
+2. Open [Google Auth Platform clients](https://console.cloud.google.com/auth/clients), create a **Web application** client and add `http://localhost` and `http://localhost:3851` to **Authorized JavaScript origins**. Add the exact HTTPS origin for a deployed site. This integration uses the Google popup and a JavaScript callback.
+3. Copy the client ID ending in `.apps.googleusercontent.com` into `GOOGLE_CLIENT_ID` in `.env`. A Google client secret is unnecessary. Restart the server.
+
+Select **Continue with Google**. Express verifies the signed Google ID token, its audience, issuer, expiry and browser challenge. Existing users confirm their ClinicFlow password once to link their account. Subsequent logins use Google's unique subject and the matching email. Existing clinic roles are preserved. New Gmail or Workspace users complete their patient details before registration. Other users can register with email and then link Google. Changing the clinic email disconnects the old Google identity. Sign-in attempts use short-lived process memory, so complete the flow on the same server.
+
+### Forgot password
+
+Use an authorized sender. For Gmail, turn on [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification) and create a [Google app password](https://myaccount.google.com/apppasswords) for ClinicFlow. If the account does not support app passwords, use another [SMTP provider](https://nodemailer.com/smtp). Edit the existing lines in your private `.env` file.
+
+```dotenv
+MAIL_FROM=yourname@gmail.com
+SMTP_URL=smtps://yourname%40gmail.com:YOUR_APP_PASSWORD@smtp.gmail.com:465
+```
+
+Replace both instances of `yourname`. The URL uses `%40` for the email's `@`. Paste the app password without spaces. Keep your regular Gmail password out of the file. Restart ClinicFlow after saving. Use an HTTPS `APP_URL` that recipients can reach when hosting online. Localhost links open on the machine running ClinicFlow.
+
+Choose **Forgot password?**, enter the account email, open the email and type the new password twice. A link works once for 15 minutes. A newer request replaces the old link. The server stores a digest and invalidates previous sessions on reset. The same request confirmation appears for every address. Check the server console for a delivery failure if no message arrives.
 
 ### AI and voice providers
 
@@ -91,18 +119,16 @@ The model sees the current request after best-effort masking of known names and 
 
 1. Provision a dedicated MongoDB Atlas cluster and database user scoped to readWrite on clinicflow. Allow the application host IP in network access. Copy the driver URI, percent-encode credentials, and set the database path to /clinicflow before any query string. Set MONGO_URI, JWT_SECRET, APP_URL, PORT and the bootstrap admin variables.
 2. Run `npm.cmd run seed` once, then remove the bootstrap credentials from the environment. This never clears existing records. Build with `npm.cmd run build` and launch with `npm.cmd start`. Create staff and fictional patient accounts in Accounts. Quick sign-in is limited to disposable modes.
-3. Compare the collection names printed on startup against Atlas Data Explorer. Inspect users, doctors, patients, appointments, prescriptions, invoices and assistant_actions. Verify references after a completed visit and review the appointment indexes and an audit entry after a confirmed booking. Do not display hashes or credentials during discussion.
+3. Compare the collection names printed on startup against Atlas Data Explorer. Inspect users, admins, receptionists, doctors, patients, appointments, prescriptions, invoices and assistant_actions. Verify references after a completed visit and review the appointment indexes and an audit entry after a confirmed booking. Do not display hashes or credentials during discussion.
 4. For deployment use one Node 24 service with `npm ci && npm run build` and `npm start`, injected secrets and HTTPS termination. APP_URL must match the browser origin for write checks and secure cookies. Keep the database private. Conversation state and rate limits are process-local. A proxy can group clients under one IP. Multi-instance operation would need shared state and proxy configuration.
 5. To verify email reset in persistent mode configure SMTP_URL and MAIL_FROM. Request a reset, use the link within 15 minutes, then verify the same link cannot be reused and the prior session is invalid. The database stores a digest only.
 
-## Architecture and testing
+## Architecture
 
 - client/main.jsx coordinates auth, the role-specific UI and polling. Dashboard.jsx, Records.jsx and Editor.jsx present the schedule, charts and CRUD. Assistant.jsx and voice.js manage voice, text and confirmation cards.
 - server/app.js checks the custom write header, request origin, JWT, session version, role and ownership. server/models.js defines Mongoose schemas and partial unique indexes. server/rules.js is shared by manual and assistant booking. Transactions couple accounts and profiles, visit completion and invoicing, and confirmed changes and their audit entries.
 - server/language.js validates the single allowlisted function schema with Zod. conversation.js resolves entities and proposals, queries.js uses predefined queries, and assistant.js binds approvals to the signed-in admin session. No generated query or code runs. The confirmation endpoint accepts only a single-use ID, explicit true and optional language. A spoken “yes” cannot commit a change.
 - Payment charts use paidAt, excluding unpaid bills and older records without a recorded payment time. No payment timestamp is invented for legacy records. Analytics and lists use a small-clinic snapshot rather than pagination.
-
-**Verification on Windows, December 22, 2026.** The full verify command passed. Six core API groups and four assistant groups ran against disposable MongoDB. The Edge walkthrough covered all four roles, patient registration, scheduling, clinical and billing workflow, assistant confirmations and mobile layout. Runtime checks used a temporary replica set for both production and Vite startup. Browser audio events and HTTP provider responses were simulated. Physical microphone and speaker quality, Atlas, live LLM and transcription credentials, actual SMTP delivery and hosting were not verified. See [the report](docs/report.md) for screenshots, API contracts and rubric evidence.
 
 ## Troubleshooting
 
